@@ -71,6 +71,11 @@ class TestInsertionMutation:
         with pytest.raises(AlleleLengthError):
             insertion_mutation(BASE_SEQ, pos=2, ref="TC", alt="TTA", in_symbol=">")
 
+    def test_unexpected_reference(self):
+        # pos 2 is 'T', but we incorrectly specify 'A' as ref
+        with pytest.raises(UnexpectedRefError):
+            insertion_mutation(BASE_SEQ, pos=2, ref="A", alt="ATT", in_symbol=">")
+
 
 class TestDeletionMutation:
     def test_successful_deletion(self):
@@ -91,6 +96,11 @@ class TestDeletionMutation:
             deletion_mutation(
                 BASE_SEQ, pos=2, ref="T", alt="TCCCC", del_symbol="<"
             )  # Expected length 1
+
+    def test_unexpected_reference(self):
+        # pos 2 is 'T', but we incorrectly specify 'A' as ref
+        with pytest.raises(UnexpectedRefError):
+            deletion_mutation(BASE_SEQ, pos=2, ref="A", alt="", del_symbol="<")
 
 
 class TestSubstituteMutation:

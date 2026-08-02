@@ -315,7 +315,9 @@ class HaplotypeBlock:
         # Validation & Pre-processing
         # We sort self.vdf in place to prepare for the interval logic
         self.vdf["pos"] = self.vdf["pos"].astype(int)
-        self.vdf.sort_values(by=["chrom", "pos"], inplace=True, ignore_index=True)
+        self.vdf.sort_values(
+            by=["chrom", "pos"], inplace=True, ignore_index=True
+            )
 
         # Calculate Genomic "Footprints" (Intervals)
         ref_len = self.vdf["ref"].str.len()
