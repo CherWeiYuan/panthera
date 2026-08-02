@@ -377,7 +377,9 @@ class HaplotypeBlock:
         # from a multi-allelic site) cannot both be applied to the same
         # haplotype.  Keep the first occurrence and mark the rest for removal.
         if not bg_vars.empty:
-            bg_dup_mask = bg_vars.duplicated(subset=["chrom", "pos"], keep="first")
+            bg_dup_mask = cast(pd.DataFrame, bg_vars).duplicated(
+                subset=["chrom", "pos"], keep="first"
+            )
             dup_index = bg_vars.index[bg_dup_mask]
             if isinstance(dup_index, pd.Index):
                 to_remove_indices.extend(dup_index.tolist())
