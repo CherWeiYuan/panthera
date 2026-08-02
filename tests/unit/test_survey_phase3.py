@@ -16,6 +16,7 @@ from panthera.utils.exceptions import AmbiguousDeletionError, UnexpectedRefError
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_block(name: str, chrom: str = "chr1", pos: int = 100) -> MagicMock:
     """Return a minimal mock HaplotypeBlock."""
     block = MagicMock()
@@ -45,9 +46,7 @@ FAKE_CHROM_SEQ = "A" * 10_000
 @pytest.fixture(autouse=True)
 def patch_genome_parser():
     """Patch GenomeParser so no real FASTA file is needed."""
-    with patch(
-        "panthera.core.pipelines.survey.GenomeParser"
-    ) as MockParser:
+    with patch("panthera.core.pipelines.survey.GenomeParser") as MockParser:
         instance = MockParser.return_value
         instance.parse_genome.return_value = {"chr1": FAKE_CHROM_SEQ}
         yield instance
@@ -56,6 +55,7 @@ def patch_genome_parser():
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
+
 
 class TestPhase3SkipOnError:
     def test_unexpected_ref_error_skips_block(self, patch_genome_parser):

@@ -803,3 +803,83 @@ def test_single_variant_block_name(gene_obj):
     )
     block = HaplotypeBlock(df, gene_obj, context_dist=5000)  # type: ignore
     assert block.name == "chr1-500-A-G"
+
+
+# ==========================================
+# BACKGROUND-VS-BACKGROUND DUPLICATE TESTS
+# ==========================================
+
+
+def test_bg_duplicate_position_dropped_with_resolve(gene_obj):
+    """Two background insertions at the same position (e.g. A-AT and A-ATTT)
+    must be deduplicated when resolve_conflicts=True: the second occurrence
+    is dropped, the first is kept.
+    """
+    target_df = pd.DataFrame(
+        {
+            "chrom": ["chr1"],
+            "pos": [1000],
+            "ref": ["C"],
+            "alt": ["T"],
+            "phase_set": ["PS1"],
+        }
+    )
+    # Two background variants at position 2000: different alt alleles, same pos
+    bg_df = pd.DataFrame(
+        {
+            "chrom": ["chr1", "chr1"],
+            "pos": [2000, 2000],
+            "ref": ["A", "A"],
+            "alt": ["AT", "ATTT"],
+            "phase_set": ["PS1", "PS1"],
+        }
+    )
+    block = HaplotypeBlock(
+        cast(DataFrame[VariantSchema], target_df), gene_obj, context_dist=5000
+    )
+    block.add_background_variants(
+        cast(DataFrame[VariantSchema], bg_df),
+        "NRG",
+        "HG00732",
+        "A",
+        resolve_conflicts=True,
+    )
+
+    bg_at_2000 = block.vdf[block.vdf["pos"] == 2000]
+    assert len(bg_at_2000) == 1, "Duplicate background position should be deduplicated"
+    assert bg_at_2000.iloc[0]["alt"] == "AT"  # first occurrence is kept
+
+
+def test_bg_duplicate_position_raises_without_resolve(gene_obj):
+    """Two background variants at the same position raise BackgroundConflictError
+    when resolve_conflicts=False.
+    """
+    target_df = pd.DataFrame(
+        {
+            "chrom": ["chr1"],
+            "pos": [1000],
+            "ref": ["C"],
+            "alt": ["T"],
+            "phase_set": ["PS1"],
+        }
+    )
+    bg_df = pd.DataFrame(
+        {
+            "chrom": ["chr1", "chr1"],
+            "pos": [2000, 2000],
+            "ref": ["A", "A"],
+            "alt": ["AT", "ATTT"],
+            "phase_set": ["PS1", "PS1"],
+        }
+    )
+    block = HaplotypeBlock(
+        cast(DataFrame[VariantSchema], target_df), gene_obj, context_dist=5000
+    )
+    with pytest.raises(BackgroundConflictError):
+        block.add_background_variants(
+            cast(DataFrame[VariantSchema], bg_df),
+            "NRG",
+            "HG00732",
+            "A",
+            resolve_conflicts=False,
+        )

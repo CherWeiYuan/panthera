@@ -315,9 +315,7 @@ class HaplotypeBlock:
         # Validation & Pre-processing
         # We sort self.vdf in place to prepare for the interval logic
         self.vdf["pos"] = self.vdf["pos"].astype(int)
-        self.vdf.sort_values(
-            by=["chrom", "pos"], inplace=True, ignore_index=True
-            )
+        self.vdf.sort_values(by=["chrom", "pos"], inplace=True, ignore_index=True)
 
         # Calculate Genomic "Footprints" (Intervals)
         ref_len = self.vdf["ref"].str.len()
@@ -339,7 +337,7 @@ class HaplotypeBlock:
 
         to_remove_indices = []
 
-        # Vectorized Overlap Detection
+        # Vectorized Overlap Detection: background vs target
         if not target_vars.empty and not bg_vars.empty:
             starts = np.asarray(target_vars["pos"])
             ends = np.asarray(target_vars["end_pos"])
@@ -373,6 +371,18 @@ class HaplotypeBlock:
             else:
                 # If it's a single scalar, wrap it in a list
                 to_remove_indices.append(filtered_index)
+
+        # Duplicate-position detection: background vs background
+        # Two background variants at the same position (e.g. A-AT and A-ATTT
+        # from a multi-allelic site) cannot both be applied to the same
+        # haplotype.  Keep the first occurrence and mark the rest for removal.
+        if not bg_vars.empty:
+            bg_dup_mask = bg_vars.duplicated(subset=["chrom", "pos"], keep="first")
+            dup_index = bg_vars.index[bg_dup_mask]
+            if isinstance(dup_index, pd.Index):
+                to_remove_indices.extend(dup_index.tolist())
+            else:
+                to_remove_indices.append(dup_index)
 
         # Handle Conflicts based on `resolve_conflicts` flag
         if to_remove_indices:
