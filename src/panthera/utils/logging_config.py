@@ -34,9 +34,9 @@ def setup_logging(outdir: str, prefix: str, verbose: bool):
     console_handler = RichHandler(console=Console(file=sys.stderr))
     console_handler.setFormatter(console_formatter)
 
-    # If verbose is False, only show CRITICAL errors to the console
+    # If verbose is False, only show WARNING and above to the console
     if not verbose:
-        console_handler.setLevel(logging.CRITICAL)
+        console_handler.setLevel(logging.WARNING)
     else:
         console_handler.setLevel(logging.INFO)
 

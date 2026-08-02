@@ -188,6 +188,7 @@ def survey(ctx, prefix, outdir, **kwargs):
             "Parameters --phased_vcf and --tsv are mutually exclusive. Pick one!"
         )
 
+    click.echo(f"Output directory: {outdir}")
     orchestrator = PantheraOrchestrator(prefix=prefix, outdir=outdir, **ctx.obj)
     setup_logging(outdir=outdir, prefix=prefix, verbose=ctx.obj["verbose"])
     try:
