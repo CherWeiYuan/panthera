@@ -38,6 +38,7 @@ from panthera.utils.exceptions import (
     DataResolutionError,
     BackgroundConflictError,
     AmbiguousDeletionError,
+    UnexpectedRefError,
 )
 
 logger = logging.getLogger(__name__)
@@ -485,6 +486,11 @@ def phase3_extract_sequences(
         except AmbiguousDeletionError as exc:
             logger.warning(
                 "Ambiguous deletion for block %s: %s. Skipping.", block.name, exc
+            )
+            continue
+        except UnexpectedRefError as exc:
+            logger.warning(
+                "Ref allele mismatch for block %s: %s. Skipping.", block.name, exc
             )
             continue
 

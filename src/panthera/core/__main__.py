@@ -23,30 +23,30 @@ APP_START_TIME = time.perf_counter()
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
 @click.option(
-    "-m",
-    "--model_name",
-    default="modelp",
-    type=click.Choice(["modelp", "spliceai"]),
-    help="Specify to use either Panthera ('modelp') or SpliceAI ('spliceai') as the underlying neural network.",
-)
-@click.option(
     "--verbose",
     is_flag=True,
     default=False,
     help="Enable verbose terminal output logging.",
 )
 @click.pass_context
-def cli(ctx, model_name, verbose):
+def cli(ctx, verbose):
     """Panthera: Splice site probability prediction tool.
 
     Main entry point for the CLI. Initializes the orchestrator and logging.
     """
     setup_logging(outdir="logs", prefix="out", verbose=verbose)
     ctx.ensure_object(dict)
-    ctx.obj = {"model_name": model_name, "verbose": verbose}
+    ctx.obj = {"verbose": verbose}
 
 
 @cli.command("survey")
+@click.option(
+    "-m",
+    "--model_name",
+    default="modelp",
+    type=click.Choice(["modelp", "spliceai"]),
+    help="Specify to use either Panthera ('modelp') or SpliceAI ('spliceai') as the underlying neural network.",
+)
 @click.option(
     "-p",
     "--prefix",
@@ -128,7 +128,7 @@ def cli(ctx, model_name, verbose):
     "-r",
     "--resolve_variant_conflicts",
     is_flag=True,
-    default=False,
+    default=True,
     help="Resolve variant conflicts. If True, target variants supplied in the "
     "TSV or VCF file will be preferentially retained over the genetic "
     "background variants. If False, Panthera will raise error and skip the "
@@ -179,7 +179,7 @@ def cli(ctx, model_name, verbose):
     help="Number of cached predictions. Default is 500.",
 )
 @click.pass_context
-def survey(ctx, prefix, outdir, **kwargs):
+def survey(ctx, model_name, prefix, outdir, **kwargs):
     """Runs the survey pipeline for large-scale variant screening."""
     if not kwargs["phased_vcf"] and not kwargs["tsv"]:
         raise click.UsageError("You must provide either --phased_vcf or --tsv.")
@@ -187,7 +187,7 @@ def survey(ctx, prefix, outdir, **kwargs):
         raise click.UsageError(
             "Parameters --phased_vcf and --tsv are mutually exclusive. Pick one!"
         )
-
+    ctx.obj["model_name"] = model_name
     orchestrator = PantheraOrchestrator(prefix=prefix, outdir=outdir, **ctx.obj)
     setup_logging(outdir=outdir, prefix=prefix, verbose=ctx.obj["verbose"])
     try:
@@ -202,6 +202,13 @@ def survey(ctx, prefix, outdir, **kwargs):
 
 
 @cli.command("isolate")
+@click.option(
+    "-m",
+    "--model_name",
+    default="modelp",
+    type=click.Choice(["modelp", "spliceai"]),
+    help="Specify to use either Panthera ('modelp') or SpliceAI ('spliceai') as the underlying neural network.",
+)
 @click.option(
     "-p",
     "--prefix",
@@ -276,8 +283,9 @@ def survey(ctx, prefix, outdir, **kwargs):
     "as memory usage allows (max: 512).",
 )
 @click.pass_context
-def isolate(ctx, prefix, outdir, **kwargs):
+def isolate(ctx, model_name, prefix, outdir, **kwargs):
     """Runs the isolate pipeline for targeted haplotype combinations."""
+    ctx.obj["model_name"] = model_name
     orchestrator = PantheraOrchestrator(prefix=prefix, outdir=outdir, **ctx.obj)
     setup_logging(outdir=outdir, prefix=prefix, verbose=ctx.obj["verbose"])
     try:
@@ -289,6 +297,13 @@ def isolate(ctx, prefix, outdir, **kwargs):
 
 
 @cli.command("query_fasta")
+@click.option(
+    "-m",
+    "--model_name",
+    default="modelp",
+    type=click.Choice(["modelp", "spliceai"]),
+    help="Specify to use either Panthera ('modelp') or SpliceAI ('spliceai') as the underlying neural network.",
+)
 @click.option(
     "-p",
     "--prefix",
@@ -307,8 +322,9 @@ def isolate(ctx, prefix, outdir, **kwargs):
     "-f", "--fasta", type=str, required=True, help="Name of query fasta file."
 )
 @click.pass_context
-def query_fasta(ctx, prefix, outdir, **kwargs):
+def query_fasta(ctx, model_name, prefix, outdir, **kwargs):
     """Performs splice site prediction on a user-supplied FASTA file."""
+    ctx.obj["model_name"] = model_name
     orchestrator = PantheraOrchestrator(prefix=prefix, outdir=outdir, **ctx.obj)
     setup_logging(outdir=outdir, prefix=prefix, verbose=ctx.obj["verbose"])
     try:
@@ -320,6 +336,13 @@ def query_fasta(ctx, prefix, outdir, **kwargs):
 
 
 @cli.command("query_genomic_range")
+@click.option(
+    "-m",
+    "--model_name",
+    default="modelp",
+    type=click.Choice(["modelp", "spliceai"]),
+    help="Specify to use either Panthera ('modelp') or SpliceAI ('spliceai') as the underlying neural network.",
+)
 @click.option(
     "-p",
     "--prefix",
@@ -354,8 +377,9 @@ def query_fasta(ctx, prefix, outdir, **kwargs):
     "Generates WIG output.",
 )
 @click.pass_context
-def query_genomic_range(ctx, prefix, outdir, **kwargs):
+def query_genomic_range(ctx, model_name, prefix, outdir, **kwargs):
     """Performs splice site prediction on a specific genomic region."""
+    ctx.obj["model_name"] = model_name
     orchestrator = PantheraOrchestrator(prefix=prefix, outdir=outdir, **ctx.obj)
     setup_logging(outdir=outdir, prefix=prefix, verbose=ctx.obj["verbose"])
     try:

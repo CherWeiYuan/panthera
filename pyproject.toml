@@ -35,6 +35,7 @@ panthera = "panthera.core.__main__:main"
 
 [dependency-groups]
 dev = [
+    "pandera>=0.30.1",
     "pdoc>=16.0.0",
     "pyright>=1.1.408",
     "pytest-cov>=7.0.0",
