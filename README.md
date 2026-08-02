@@ -1,9 +1,12 @@
 # Panthera
 ![Python Versions](https://img.shields.io/badge/python-3.10%20|%203.11-blue)
-[![Python Tests](https://github.com/CherWeiYuan/panthera/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/CherWeiYuan/panthera/actions/workflows/test.yml)
 ![PyPI](https://img.shields.io/pypi/v/panthera-splice)
-![License](https://img.shields.io/github/license/CherWeiYuan/panthera)
+[![Total Downloads](https://img.shields.io/pepy/dt/panthera-splice?color=blue)](https://pepy.tech/project/panthera-splice)
+[![Dependents](https://img.shields.io/librariesio/dependent-repos/pypi/panthera-splice)](https://github.com/CherWeiYuan/panthera/network/dependents)
+[![GitHub Stars](https://img.shields.io/github/stars/CherWeiYuan/panthera?style=social)](https://github.com/CherWeiYuan/panthera)
+[![Python Tests](https://github.com/CherWeiYuan/panthera/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/CherWeiYuan/panthera/actions/workflows/test.yml)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+![License](https://img.shields.io/github/license/CherWeiYuan/panthera)
 
 A toolkit for splice haplotype prediction and validation.
 <br />
