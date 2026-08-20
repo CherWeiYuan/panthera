@@ -1,14 +1,11 @@
 # Panthera
 ![Python Versions](https://img.shields.io/badge/python-3.10%20|%203.11-blue)
 ![PyPI](https://img.shields.io/pypi/v/panthera-splice)
-[![Total Downloads](https://img.shields.io/pepy/dt/panthera-splice?color=blue)](https://pepy.tech/project/panthera-splice)
-[![Dependents](https://img.shields.io/librariesio/dependent-repos/pypi/panthera-splice)](https://github.com/CherWeiYuan/panthera/network/dependents)
-[![GitHub Stars](https://img.shields.io/github/stars/CherWeiYuan/panthera?style=social)](https://github.com/CherWeiYuan/panthera)
 [![Python Tests](https://github.com/CherWeiYuan/panthera/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/CherWeiYuan/panthera/actions/workflows/test.yml)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 ![License](https://img.shields.io/github/license/CherWeiYuan/panthera)
 
-A toolkit for splice haplotype prediction and validation.
+A toolkit for splice haplotype prediction and validation published in [Scientific Reports](https://doi.org/10.1038/s41598-026-65100-8).
 <br />
 
 ## Setting up Panthera
@@ -283,3 +280,10 @@ If `tf.config.optimizer.set_jit(True)` complains under GPU conditions, you may h
 
 ### Variant Overlap errors
 If the background VCF or user TSV specifies overlapping variant positions (e.g. massive INDELs that span adjacent SNVs), Panthera's interval resolution mechanism will attempt to drop the conflicting background alleles (with `--resolve_variant_conflicts`), or otherwise raise an error so silent data corruption does not occur.
+
+<br />
+
+## Citation
+```txt
+Cher, W.Y., Agarwal, T., Sun, P. et al. Panthera: a deep learning pan-genomic splice haplotypes identification tool. Sci Rep (2026). https://doi.org/10.1038/s41598-026-65100-8
+```
