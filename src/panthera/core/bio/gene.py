@@ -50,6 +50,7 @@ class GTFParser:
 
     SHALLOW_INTRON_OFFSET = 149
     WEAK_TRANSCRIPT_LEVEL = "5"
+    CACHE_VERSION: int = 2
 
     def __init__(self, gtf_file: str):
         self.gtf_file = Path(gtf_file)
@@ -136,7 +137,9 @@ class GTFParser:
         for key in target_keys:
             # \b ensures we only match the exact key, not substrings like 'my_gene_id'
             # \s+ allows for one or more spaces (or tabs) between the key and value
-            pattern = rf'\b{key}\s+"([^"]+)"'
+            # Optional quotes handle GENCODE v47+ unquoted numeric attributes
+            # (e.g., `exon_number 1;`) as well as quoted attributes (`exon_number "1";`).
+            pattern = rf'\b{key}\s+"?([^";]+?)"?\s*(?:;|$)'
             extracted_data[key] = attribute_series.str.extract(pattern, expand=False)
 
         return pd.DataFrame(extracted_data)
@@ -293,7 +296,16 @@ class GTFParser:
         if self.json_cache.exists():
             logger.info("GTF JSON cache found. Loading...")
             with open(self.json_cache, "r") as f:
-                return json.load(f)
+                cached = json.load(f)
+            if (
+                isinstance(cached, dict)
+                and cached.get("_cache_version") == self.CACHE_VERSION
+                and isinstance(cached.get("data"), dict)
+            ):
+                return cached["data"]
+            logger.warning(
+                "Stale or unversioned GTF JSON cache detected; regenerating..."
+            )
 
         logger.info("GTF JSON cache does not exist. Creating...")
         gene_site_dict = self.get_gene_sites()
@@ -332,7 +344,7 @@ class GTFParser:
 
         logger.info("Exporting GTF dictionary to JSON cache.")
         with open(self.json_cache, "w") as f:
-            json.dump(gtf_dict, f)
+            json.dump({"_cache_version": self.CACHE_VERSION, "data": gtf_dict}, f)
 
         return gtf_dict
 

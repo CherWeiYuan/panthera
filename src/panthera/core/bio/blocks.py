@@ -131,6 +131,8 @@ class HaplotypeBlock:
     phaseset_tag: Optional[str]
     max_start: int
     min_end: int
+    extraction_start: int
+    extraction_end: int
 
     def __init__(
         self,
@@ -218,6 +220,8 @@ class HaplotypeBlock:
 
         # Update gene information
         self.gene_obj = gene_obj
+        self.extraction_start = max(1, self.max_start)
+        self.extraction_end = self.min_end
 
     @property
     def name(self) -> str:
@@ -412,7 +416,7 @@ class HaplotypeBlock:
     def extract_seqs(
         self,
         chrom_seq: str,
-        extension_len: int,
+        extension_len: int | None = None,
     ) -> tuple[str, str]:
         """Generates the wild-type and mutant sequences for the block.
 
@@ -421,7 +425,10 @@ class HaplotypeBlock:
 
         Args:
             chrom_seq: The full chromosome sequence.
-            extension_len: Length of flanking sequence to include on each side.
+            extension_len: Optional explicit flank length on each side of vdf
+                min/max positions. When None (default), uses the locked target
+                block window [self.max_start, self.min_end] so added background
+                variants do not shift extraction boundaries.
 
         Returns:
             tuple[str, str]: A tuple containing (wt_seq, mt_seq).
@@ -429,12 +436,21 @@ class HaplotypeBlock:
         if self.vdf.empty:
             return "", ""
 
-        # Determine the exact genomic interval needed
-        min_pos = int(cast(Any, self.vdf["pos"].min()))
-        max_pos = int(cast(Any, self.vdf["pos"].max()))
+        if extension_len is None:
+            # Lock extraction boundaries to the target-defined block window so
+            # background variants cannot shift start_bound/end_bound.
+            start_bound = max(1, self.max_start)
+            end_bound = min(len(chrom_seq), self.min_end)
+        else:
+            # Determine the exact genomic interval from vdf min/max positions
+            min_pos = int(cast(Any, self.vdf["pos"].min()))
+            max_pos = int(cast(Any, self.vdf["pos"].max()))
 
-        start_bound = max(1, min_pos - extension_len)
-        end_bound = max_pos + extension_len
+            start_bound = max(1, min_pos - extension_len)
+            end_bound = min(len(chrom_seq), max_pos + extension_len)
+
+        self.extraction_start = start_bound
+        self.extraction_end = end_bound
 
         # Slice the chromosome once
         base_seq = chrom_seq[start_bound - 1 : end_bound]
@@ -443,6 +459,13 @@ class HaplotypeBlock:
         # This prevents the double-subtraction coordinate bug in the mutation
         # passes
         local_vdf = cast(DataFrame[VariantSchema], self.vdf.copy())
+        if extension_len is None:
+            in_bounds = (local_vdf["pos"] >= start_bound) & (
+                local_vdf["pos"] + local_vdf["ref"].str.len() - 1 <= end_bound
+            )
+            keep = (local_vdf["background"] == TARGET_VARIANTS) | in_bounds
+            local_vdf = cast(DataFrame[VariantSchema], local_vdf[keep].copy())
+
         local_vdf["pos"] = local_vdf["pos"] - start_bound + 1
 
         # 4. Get wild-type sequence (WT)

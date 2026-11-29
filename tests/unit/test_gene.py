@@ -270,6 +270,23 @@ class TestVectorizedAttributeParser:
         assert result.loc[0, "gene_id"] == "ID-99"
         assert result.loc[0, "transcript_id"] == "T 1"
 
+    def test_unquoted_gencode_v47_attributes(self):
+        """GENCODE v47+ writes unquoted numeric attributes (e.g. exon_number 1;)."""
+        attrs = pd.Series(
+            [
+                'gene_id "ENSG00000001626.18"; transcript_id "ENST00000003084.11"; gene_name "CFTR"; exon_number 1; transcript_support_level 1;',
+                'gene_id "ENSG00000001626.18"; transcript_id "ENST00000003084.11"; gene_name "CFTR"; exon_number 12  ; transcript_support_level 2;',
+                'gene_id "G1"; exon_number 3',  # trailing attribute without semicolon
+            ]
+        )
+        result = GTFParser._parse_attributes(attrs)
+
+        assert result.loc[0, "exon_number"] == "1"
+        assert result.loc[0, "transcript_support_level"] == "1"
+        assert result.loc[1, "exon_number"] == "12"
+        assert result.loc[1, "transcript_support_level"] == "2"
+        assert result.loc[2, "exon_number"] == "3"
+
 
 # ==============================================================
 # GTFParser._load_gtf_to_dataframe TESTS
@@ -625,3 +642,57 @@ class TestGTFParserIntegration:
         result = find_genes_at_pos("chr1", 1100, gtf_dict, [])
         assert len(result) == 1
         assert result[0].gene_name == "BRCA1"
+
+    def test_unquoted_exon_number_populates_splice_sites(self, tmp_path: Path):
+        """GENCODE v47 unquoted exon_number must populate acc and dnr splice sites."""
+        gtf_content = (
+            "seqname\tsource\tfeature\tstart\tend\tscore\tstrand\tframe\tattribute\n"
+            'chr7\tHAVANA\tgene\t117480025\t117668665\t.\t+\t.\tgene_id "ENSG00000001626.18"; gene_name "CFTR";\n'
+            'chr7\tHAVANA\ttranscript\t117480025\t117668665\t.\t+\t.\tgene_id "ENSG00000001626.18"; gene_name "CFTR"; transcript_id "ENST00000003084.11"; transcript_support_level 1;\n'
+            'chr7\tHAVANA\texon\t117480025\t117480200\t.\t+\t.\tgene_id "ENSG00000001626.18"; gene_name "CFTR"; transcript_id "ENST00000003084.11"; exon_number 1; transcript_support_level 1;\n'
+            'chr7\tHAVANA\texon\t117548630\t117548812\t.\t+\t.\tgene_id "ENSG00000001626.18"; gene_name "CFTR"; transcript_id "ENST00000003084.11"; exon_number 2; transcript_support_level 1;\n'
+            'chr7\tHAVANA\texon\t117668000\t117668665\t.\t+\t.\tgene_id "ENSG00000001626.18"; gene_name "CFTR"; transcript_id "ENST00000003084.11"; exon_number 3; transcript_support_level 1;\n'
+            'chr3\tHAVANA\tgene\t37000000\t37090000\t.\t-\t.\tgene_id "ENSG00000076242.15"; gene_name "MLH1";\n'
+            'chr3\tHAVANA\ttranscript\t37000000\t37090000\t.\t-\t.\tgene_id "ENSG00000076242.15"; gene_name "MLH1"; transcript_id "ENST00000231790.8"; transcript_support_level 1;\n'
+            'chr3\tHAVANA\texon\t37080000\t37090000\t.\t-\t.\tgene_id "ENSG00000076242.15"; gene_name "MLH1"; transcript_id "ENST00000231790.8"; exon_number 1; transcript_support_level 1;\n'
+            'chr3\tHAVANA\texon\t37000000\t37001000\t.\t-\t.\tgene_id "ENSG00000076242.15"; gene_name "MLH1"; transcript_id "ENST00000231790.8"; exon_number 2; transcript_support_level 1;\n'
+        )
+        gtf_path = tmp_path / "gencode_v47.gtf"
+        gtf_path.write_text(gtf_content)
+
+        gtf_dict = GTFParser(str(gtf_path)).get_gtf_dict()
+
+        cftr = find_genes_at_pos("chr7", 117548607, gtf_dict, [])[0]
+        assert cftr.splice_sites["acc"] == [117548630, 117668000]
+        assert cftr.splice_sites["dnr"] == [117480200, 117548812]
+
+        mlh1 = find_genes_at_pos("chr3", 37050000, gtf_dict, [])[0]
+        assert mlh1.splice_sites["dnr"] == [37080000]
+        assert mlh1.splice_sites["acc"] == [37001000]
+
+    def test_stale_unversioned_json_cache_regenerated(self, tmp_path: Path):
+        """Unversioned v1.0.5 JSON cache with empty splice sites must regenerate."""
+        import json
+
+        gtf_content = (
+            "seqname\tsource\tfeature\tstart\tend\tscore\tstrand\tframe\tattribute\n"
+            'chr7\tHAVANA\tgene\t1000\t5000\t.\t+\t.\tgene_id "G1"; gene_name "CFTR";\n'
+            'chr7\tHAVANA\ttranscript\t1000\t5000\t.\t+\t.\tgene_id "G1"; gene_name "CFTR"; transcript_id "T1"; transcript_support_level 1;\n'
+            'chr7\tHAVANA\texon\t1000\t1200\t.\t+\t.\tgene_id "G1"; gene_name "CFTR"; transcript_id "T1"; exon_number 1; transcript_support_level 1;\n'
+            'chr7\tHAVANA\texon\t2000\t2500\t.\t+\t.\tgene_id "G1"; gene_name "CFTR"; transcript_id "T1"; exon_number 2; transcript_support_level 1;\n'
+        )
+        gtf_path = tmp_path / "stale.gtf"
+        gtf_path.write_text(gtf_content)
+        cache_path = gtf_path.with_suffix(".json")
+        # Write legacy unversioned cache with empty acc/dnr
+        stale_payload = {
+            "chr7": [[0, "chr7", 1000, 5000, "+", "CFTR", "G1", {"acc": [], "dnr": []}, []]]
+        }
+        cache_path.write_text(json.dumps(stale_payload))
+
+        gtf_dict = GTFParser(str(gtf_path)).get_gtf_dict()
+        assert gtf_dict["chr7"][0][7] == {"acc": [2000], "dnr": [1200]}
+
+        regenerated_raw = json.loads(cache_path.read_text())
+        assert regenerated_raw["_cache_version"] == GTFParser.CACHE_VERSION
+        assert regenerated_raw["data"] == gtf_dict

@@ -9,6 +9,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 from pandera.typing import DataFrame
 
@@ -16,7 +17,6 @@ from panthera.core.bio.blocks import VariantSchema
 from panthera.utils.exceptions import (
     MultipleAltError,
     MultipleVcfSampleError,
-    NoPhaseSetError,
     NoVariantsError,
 )
 
@@ -222,24 +222,32 @@ class VcfVariantReader(VariantReader):
         # cyvcf2 loads raw and .gz VCF files using the same method
         return VCF(str(filepath))
 
-    def _check_phaseset_tag(self, generator: Any) -> None:
-        """Validates that the VCF header contains the Phase Set (PS) definition.
+    def _check_phaseset_tag(self, generator: Any) -> bool:
+        """Checks whether the VCF header contains the Phase Set (PS) definition.
+
+        Logs a warning if the PS header tag is missing so unphased or
+        site-only VCFs can still be processed as singleton variants.
 
         Args:
             generator: cyvcf2 VCF object.
 
-        Raises:
-            NoPhaseSetError: If the VCF file does not contain phase set information.
+        Returns:
+            bool: True if the PS tag is defined in the VCF header, False otherwise.
         """
-        # get_header_type returns a dict if the tag exists, or None if it's missing
-        if generator.get_header_type("PS") is None:
-            logger.error(
-                "No PS tag in VCF format header. VCF was not phased by WhatsHap."
+        # cyvcf2 raises KeyError when the tag is absent from the header;
+        # FakeGenerator in unit tests returns None.
+        try:
+            has_ps = generator.get_header_type("PS") is not None
+        except KeyError:
+            has_ps = False
+
+        if not has_ps:
+            logger.warning(
+                "No PS tag in VCF format header. Phased ('|') variants without PS "
+                "tags will be grouped per chromosome; unphased ('/') variants are "
+                "ignored downstream by haplotype splitting."
             )
-            raise NoPhaseSetError(
-                "No PS tag found in VCF's format header. "
-                "Phasing information is missing."
-            )
+        return has_ps
 
     def _get_sample_name(self, generator: Any) -> str:
         """Get sample name from generator.
@@ -248,18 +256,23 @@ class VcfVariantReader(VariantReader):
             generator: cyvcf2 VCF object.
 
         Returns:
-            str: Sample name.
+            str: Sample name, or "S0" for site-only VCFs with zero samples.
 
         Raises:
-            MultipleVcfSampleError: If the VCF file does not contain exactly one sample.
+            MultipleVcfSampleError: If the VCF file contains more than one sample.
         """
-        # Ensure only one sample exist in VCF
         sample_names = generator.samples
-        if len(sample_names) != 1:
+        if len(sample_names) > 1:
             logger.error("Multiple sample names detected in VCF")
             raise MultipleVcfSampleError(
-                f"Expected one sample. Got: {len(sample_names)}"
+                f"Expected one sample (or site-only VCF). Got: {len(sample_names)}"
             )
+        if len(sample_names) == 0:
+            logger.warning(
+                "VCF file contains no sample columns (site-only VCF). "
+                "Treating variants as phased singletons for sample 'S0'."
+            )
+            return "S0"
         return sample_names[0]
 
     def _load_data(self, generator: Any) -> pd.DataFrame:
@@ -272,62 +285,110 @@ class VcfVariantReader(VariantReader):
             pd.DataFrame: DataFrame containing the raw variant data.
 
         Raises:
-            MultipleVcfSampleError: If the VCF file does not contain exactly
-                one sample.
+            MultipleVcfSampleError: If the VCF file contains more than one sample.
         """
-        # Get sample name
+        is_site_only = len(generator.samples) == 0
         sample_name = self._get_sample_name(generator)
 
-        # Iterate through generator to collect variants
-        ps_counter = 0
-        df_seed = []
+        df_seed: list[dict[str, Any]] = []
         for variant in generator:
-            ps_counter += 1
+            chrom = str(variant.CHROM)
+            pos = int(variant.POS)
+            ref = str(variant.REF)
 
-            # Process alternate allele
-            alt = variant.ALT  # List of alleles, e.g. "['A', 'G']"
-            # Provide warning if more than one alt allele exist per VCF entry
-            if len(alt) > 1:
+            alt_alleles = variant.ALT
+            if not alt_alleles:
                 logger.warning(
-                    f"Expect one alternate allele. Got: {alt}. "
-                    + f"Only {alt[0]} is used for analysis"
+                    f"No ALT alleles found at {chrom}:{pos}. Skipping."
                 )
-            alt = str(alt[0])
+                continue
 
-            # Safely extract formatting, handling numpy array returns from cyvcf2
-            ps_raw = variant.format("PS")
-            ps_val = str(ps_raw[0][0]) if ps_raw is not None else "UNKNOWN"
+            # Extract PS safely; cyvcf2 raises KeyError if PS is absent from header
+            # and uses INT32_MIN (< 0) for missing integer FORMAT values
+            ps_val: str | None = None
+            if not is_site_only:
+                try:
+                    ps_raw = variant.format("PS")
+                except KeyError:
+                    ps_raw = None
+                if ps_raw is not None:
+                    raw_entry = ps_raw[0][0]
+                    if (
+                        raw_entry is not None
+                        and str(raw_entry) != "."
+                        and (
+                            not isinstance(raw_entry, (int, np.integer))
+                            or int(raw_entry) >= 0
+                        )
+                    ):
+                        ps_val = str(raw_entry)
 
-            # Get genotype (generator output in list format)
-            # Use index 0 to retrieve since there is only sample
-            # (number of samples is guaranteed by _get_sample_name())
-            # Genotype format is [allele1, allele2, is_phased], where allele1 or
-            # allele 2 is an integer:
-            # 0: HOM_REF
-            # 1: HET
-            # 2: UNKNOWN
-            # 3: HOM_ALT
+            if is_site_only or not variant.genotypes or len(variant.genotypes[0]) < 3:
+                for alt_idx, alt_allele in enumerate(alt_alleles, start=1):
+                    row_phase_set = (
+                        f"{sample_name}_{chrom}_UNPHASED_{pos}_{alt_idx}"
+                        if len(alt_alleles) > 1
+                        else f"{sample_name}_{chrom}_UNPHASED_{pos}"
+                    )
+                    df_seed.append(
+                        {
+                            "chrom": chrom,
+                            "pos": pos,
+                            "ref": ref,
+                            "alt": str(alt_allele),
+                            "genotype": "1|1",
+                            "phase_set": row_phase_set,
+                            "sample_name": sample_name,
+                        }
+                    )
+                continue
+
+            # Genotype format is [allele1, allele2, is_phased], where allele1/2
+            # is an integer index (-1 for missing ".", 0 for REF, >=1 for ALT).
             gt = variant.genotypes[0]
-            # If allele is -1, set to "."
-            # Ensure that if allele is 0, the allele variant is assigned 0,
-            # as 0 evalutes to False (i.e., gt[0] if gt[0] else "." will fail)
-            allele1 = gt[0] if gt[0] != -1 else "."
-            allele2 = gt[1] if gt[1] != -1 else "."
-            separator = "|" if gt[2] else "/"
-            genotype = f"{allele1}{separator}{allele2}"
+            a1_raw, a2_raw, is_phased = gt[0], gt[1], gt[2]
+            separator = "|" if is_phased else "/"
 
-            # Append as dictionary for strict mapping
-            df_seed.append(
-                {
-                    "chrom": str(variant.CHROM),
-                    "pos": int(variant.POS),
-                    "ref": str(variant.REF),
-                    "alt": alt[0],
-                    "genotype": genotype,
-                    "phase_set": f"PS{ps_val}_{ps_counter}",
-                    "sample_name": sample_name,
-                }
-            )
+            if ps_val is not None:
+                phase_set = f"{sample_name}_{chrom}_PS{ps_val}"
+            elif is_phased:
+                phase_set = f"{sample_name}_{chrom}_PS_CHROM"
+            else:
+                phase_set = f"{sample_name}_{chrom}_UNPHASED_{pos}"
+
+            if len(alt_alleles) == 1:
+                allele1 = a1_raw if a1_raw != -1 else "."
+                allele2 = a2_raw if a2_raw != -1 else "."
+                genotype = f"{allele1}{separator}{allele2}"
+                df_seed.append(
+                    {
+                        "chrom": chrom,
+                        "pos": pos,
+                        "ref": ref,
+                        "alt": str(alt_alleles[0]),
+                        "genotype": genotype,
+                        "phase_set": phase_set,
+                        "sample_name": sample_name,
+                    }
+                )
+            else:
+                # Decompose multi-allelic records into biallelic rows
+                for alt_idx, alt_allele in enumerate(alt_alleles, start=1):
+                    allele1 = "." if a1_raw == -1 else (1 if a1_raw == alt_idx else 0)
+                    allele2 = "." if a2_raw == -1 else (1 if a2_raw == alt_idx else 0)
+                    if allele1 == 1 or allele2 == 1:
+                        genotype = f"{allele1}{separator}{allele2}"
+                        df_seed.append(
+                            {
+                                "chrom": chrom,
+                                "pos": pos,
+                                "ref": ref,
+                                "alt": str(alt_allele),
+                                "genotype": genotype,
+                                "phase_set": phase_set,
+                                "sample_name": sample_name,
+                            }
+                        )
 
         return pd.DataFrame(df_seed)
 
