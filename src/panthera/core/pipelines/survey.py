@@ -164,8 +164,20 @@ def _compute_delta_scores(pred: _BlockPredictions) -> dict:
     raw_deltas = delta_scorer.calc_raw_deltas()
     masked_deltas = delta_scorer.calc_masked_deltas()
 
-    max_raw = round(float(np.max(raw_deltas)), 3)
-    max_masked = round(float(np.max(masked_deltas)), 3)
+    raw_max_unrounded = float(np.max(raw_deltas)) if raw_deltas.size > 0 else 0.0
+    masked_max_unrounded = (
+        float(np.max(masked_deltas)) if masked_deltas.size > 0 else 0.0
+    )
+
+    raw_delta_pos = delta_scorer._find_max_delta_locations(
+        raw_deltas, raw_max_unrounded
+    )
+    masked_delta_pos = delta_scorer._find_max_delta_locations(
+        masked_deltas, masked_max_unrounded
+    )
+
+    max_raw = round(raw_max_unrounded, 3)
+    max_masked = round(masked_max_unrounded, 3)
 
     return {
         "chrom": pred.chrom,
@@ -180,10 +192,8 @@ def _compute_delta_scores(pred: _BlockPredictions) -> dict:
         "block_ID": pred.block_id,
         "block_type": pred.block_type,
         "block_variants": pred.block_name,
-        "raw_delta_pos": delta_scorer._find_max_delta_locations(raw_deltas, max_raw),
-        "masked_delta_pos": delta_scorer._find_max_delta_locations(
-            masked_deltas, max_masked
-        ),
+        "raw_delta_pos": raw_delta_pos,
+        "masked_delta_pos": masked_delta_pos,
         "raw_delta": max_raw,
         "masked_delta": max_masked,
     }
@@ -476,13 +486,8 @@ def phase3_extract_sequences(
             previous_chrom = current_chrom
 
         try:
-            # Re-calculate extraction start for coordinate mapping
-            start_bound = max(1, int(block.vdf["pos"].min()) - context_dist // 2)
-
-            wt_seq, mt_seq = block.extract_seqs(
-                chrom_seq=chrom_seq,
-                extension_len=context_dist // 2,
-            )
+            wt_seq, mt_seq = block.extract_seqs(chrom_seq=chrom_seq)
+            start_bound = int(block.extraction_start)
         except AmbiguousDeletionError as exc:
             logger.warning(
                 "Ambiguous deletion for block %s: %s. Skipping.", block.name, exc
@@ -578,7 +583,7 @@ def phase4_batch_predict(
             predictions.append(
                 _BlockPredictions(
                     # SSPScorer inputs
-                    chrom_start=int(bs.block.max_start),
+                    chrom_start=int(bs.extraction_start),
                     splice_sites=bs.block.gene_obj.splice_sites,
                     wt_seq=bs.wt_seq,
                     mt_seq=bs.mt_seq,

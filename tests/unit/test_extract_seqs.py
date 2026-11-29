@@ -312,3 +312,88 @@ def test_extract_seqs_snp_integration(gene_obj):
     # MT should have 'G' substituted at the position of the 'A'
     assert "A" in wt_seq or "a" in wt_seq.lower()
     assert "G" in mt_seq
+
+
+def test_extract_seqs_locked_window_invariant_to_background():
+    """Regression test for B4: default extract_seqs() locks [max_start, min_end]
+    invariant to background variants and records block.extraction_start."""
+    gene = GeneObject(
+        chrom="chr7",
+        strand="+",
+        start=100,
+        end=500,
+        gene_name="CFTR",
+        gene_id="G1",
+        splice_sites={"acc": [300], "dnr": [200]},
+        shex=[],
+    )
+    target_df = pd.DataFrame(
+        [
+            {
+                "chrom": "chr7",
+                "pos": 300,
+                "ref": "A",
+                "alt": "G",
+                "genotype": "1|0",
+                "phase_set": "PS1",
+                "sample_name": "S1",
+            }
+        ]
+    )
+    # context_dist=100 -> max_start=250, min_end=350
+    block_base = HaplotypeBlock(
+        variants_df=cast(DataFrame[VariantSchema], target_df),
+        gene_obj=gene,
+        context_dist=100,
+    )
+    block_with_bg = HaplotypeBlock(
+        variants_df=cast(DataFrame[VariantSchema], target_df),
+        gene_obj=gene,
+        context_dist=100,
+    )
+    # Add an upstream background variant right at max_start (250) and one out-of-bounds (200)
+    bg_df = pd.DataFrame(
+        [
+            {
+                "chrom": "chr7",
+                "pos": 200,
+                "ref": "C",
+                "alt": "T",
+                "genotype": "1|0",
+                "sample_name": "HG00512",
+            },
+            {
+                "chrom": "chr7",
+                "pos": 250,
+                "ref": "C",
+                "alt": "A",
+                "genotype": "1|0",
+                "sample_name": "HG00512",
+            },
+        ]
+    )
+    block_with_bg.add_background_variants(
+        background_df=cast(DataFrame[VariantSchema], bg_df),
+        population="EAS",
+        background_id="HG00512",
+        haplotype_id="A",
+        resolve_conflicts=True,
+    )
+
+    chrom_seq = "C" * 500
+    chrom_seq = chrom_seq[:299] + "A" + chrom_seq[300:]
+
+    wt_base, mt_base = block_base.extract_seqs(chrom_seq=chrom_seq)
+    wt_bg, mt_bg = block_with_bg.extract_seqs(chrom_seq=chrom_seq)
+
+    assert block_base.extraction_start == 250
+    assert block_with_bg.extraction_start == 250
+    assert len(wt_base) == 101
+    assert len(wt_bg) == 101
+    assert len(mt_bg) == 101
+    # Background SNP at pos 250 (index 0) is applied to both WT and MT, out-of-bounds at 200 is ignored
+    assert wt_bg[0] == "A"
+    assert mt_bg[0] == "A"
+    # Target SNP at pos 300 (index 50) is A in WT, G in MT
+    assert wt_bg[50] == "A"
+    assert mt_bg[50] == "G"

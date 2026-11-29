@@ -13,7 +13,6 @@ from panthera.core.bio.io import (
     NoVariantsError,
     MultipleAltError,
     MultipleVcfSampleError,
-    NoPhaseSetError,
 )
 
 # ---------------------------------------------------------
@@ -146,19 +145,30 @@ class TestVcfVariantReader:
 
             assert len(df) == 1
             assert df.iloc[0]["genotype"] == "0|1"
-            assert df.iloc[0]["phase_set"] == "PS12345_1"
+            assert df.iloc[0]["phase_set"] == "Sample1_chr1_PS12345"
             assert df.iloc[0]["sample_name"] == "Sample1"
 
-    def test_missing_ps_tag_raises_error(self, mock_vcf_generator):
-        """Edge case: VCF header lacks Phase Set tag."""
+    def test_missing_ps_tag_logs_warning_and_succeeds(
+        self, mock_vcf_generator, caplog
+    ):
+        """Edge case: VCF header lacks Phase Set tag — warns and treats as unphased."""
+        import logging
+
         mock_vcf_generator.get_header_type.return_value = None
+        var = mock_vcf_generator.__iter__.return_value[0]
+        var.format.return_value = None
         reader = VcfVariantReader()
 
-        with patch.object(
-            reader, "_get_vcf_generator", return_value=mock_vcf_generator
+        with (
+            patch.object(
+                reader, "_get_vcf_generator", return_value=mock_vcf_generator
+            ),
+            caplog.at_level(logging.WARNING),
         ):
-            with pytest.raises(NoPhaseSetError, match="No PS tag found"):
-                reader.read(Path("dummy.vcf"))
+            df = reader.read(Path("dummy.vcf"))
+
+        assert "No PS tag in VCF format header" in caplog.text
+        assert df.iloc[0]["phase_set"] == "Sample1_chr1_UNPHASED_100"
 
     def test_multiple_samples_raises_error(self, mock_vcf_generator):
         """Edge case: VCF has more than one sample."""
@@ -205,7 +215,9 @@ class TestVcfVariantReader:
         assert (
             df.iloc[0]["genotype"] == "./1"
         )  # -1 should map to '.', False maps to '/'
-        assert df.iloc[0]["phase_set"] == "PSUNKNOWN_1"  # Handles None formatting
+        assert (
+            df.iloc[0]["phase_set"] == "Sample1_chr2_UNPHASED_200"
+        )  # Handles None formatting
 
 
 # ---------------------------------------------------------
