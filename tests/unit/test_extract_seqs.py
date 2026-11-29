@@ -12,7 +12,7 @@ from panthera.core.bio.blocks import (
 )
 from panthera.core.bio.gene import GeneObject
 
-from panthera.utils.exceptions import AmbiguousDeletionError
+from panthera.utils.exceptions import AmbiguousDeletionError, UnexpectedRefError
 
 
 # --- Test Fixtures ---
@@ -397,3 +397,41 @@ def test_extract_seqs_locked_window_invariant_to_background():
     # Target SNP at pos 300 (index 50) is A in WT, G in MT
     assert wt_bg[50] == "A"
     assert mt_bg[50] == "G"
+
+
+def test_extract_seqs_does_not_drop_target_deletion_crossing_end_bound():
+    """Target deletions crossing gene end_bound must raise UnexpectedRefError
+    rather than being silently filtered out and reporting delta = 0."""
+    gene = GeneObject(
+        chrom="chr7",
+        strand="+",
+        start=100,
+        end=300,
+        gene_name="CFTR",
+        gene_id="G1",
+        splice_sites={"acc": [200], "dnr": [150]},
+        shex=[],
+    )
+    # Deletion at pos 299 with ref="ATCG" (spans 299..302, crossing gene_end=300)
+    target_df = pd.DataFrame(
+        [
+            {
+                "chrom": "chr7",
+                "pos": 299,
+                "ref": "ATCG",
+                "alt": "A",
+                "genotype": "1|0",
+                "phase_set": "PS1",
+                "sample_name": "S1",
+            }
+        ]
+    )
+    block = HaplotypeBlock(
+        variants_df=cast(DataFrame[VariantSchema], target_df),
+        gene_obj=gene,
+        context_dist=100,
+    )
+    chrom_seq = "A" * 500
+
+    with pytest.raises(UnexpectedRefError):
+        block.extract_seqs(chrom_seq=chrom_seq)

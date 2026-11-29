@@ -342,3 +342,53 @@ def test_vcf_shared_phaseset_and_unphased_and_site_only(
     assert site_df.loc[0, "genotype"] == "1|1"
     assert site_df.loc[0, "sample_name"] == "S0"
     assert site_df.loc[0, "phase_set"] == "S0_chr7_UNPHASED_117548607"
+
+
+def test_vcf_beagle_shapeit_phased_without_ps_tag(
+    tmp_path: Path, reader: VcfVariantReader
+):
+    """Phased ('|') VCFs without PS header (e.g. Beagle/SHAPEIT) group per (sample, chrom)."""
+    phased_no_ps_vcf = (
+        "##fileformat=VCFv4.2\n"
+        "##contig=<ID=chr1,length=248956422>\n"
+        "##contig=<ID=chr2,length=242193529>\n"
+        '##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n'
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1\n"
+        "chr1\t100\t.\tA\tG\t.\tPASS\t.\tGT\t1|0\n"
+        "chr1\t200\t.\tC\tT\t.\tPASS\t.\tGT\t1|0\n"
+        "chr1\t300\t.\tG\tA\t.\tPASS\t.\tGT\t0/1\n"
+        "chr2\t100\t.\tA\tC\t.\tPASS\t.\tGT\t0|1\n"
+    )
+    vcf_file = tmp_path / "beagle.vcf"
+    vcf_file.write_text(phased_no_ps_vcf)
+
+    df = reader.read(vcf_file)
+
+    assert df.loc[0, "phase_set"] == "S1_chr1_PS_CHROM"
+    assert df.loc[1, "phase_set"] == "S1_chr1_PS_CHROM"
+    assert df.loc[2, "phase_set"] == "S1_chr1_UNPHASED_300"
+    assert df.loc[3, "phase_set"] == "S1_chr2_PS_CHROM"
+
+
+def test_vcf_site_only_multiallelic_distinct_phase_sets(
+    tmp_path: Path, reader: VcfVariantReader
+):
+    """Site-only VCFs with multiple ALTs at one position must get distinct singleton phase_sets."""
+    site_only_multi = (
+        "##fileformat=VCFv4.2\n"
+        "##contig=<ID=chr1,length=248956422>\n"
+        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n"
+        "chr1\t100\t.\tA\tG,T\t.\tPASS\t.\n"
+    )
+    vcf_file = tmp_path / "site_only_multi.vcf"
+    vcf_file.write_text(site_only_multi)
+
+    df = reader.read(vcf_file)
+
+    assert len(df) == 2
+    assert list(df["alt"]) == ["G", "T"]
+    assert list(df["genotype"]) == ["1|1", "1|1"]
+    assert list(df["phase_set"]) == [
+        "S0_chr1_UNPHASED_100_1",
+        "S0_chr1_UNPHASED_100_2",
+    ]

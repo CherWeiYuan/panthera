@@ -463,7 +463,8 @@ class HaplotypeBlock:
             in_bounds = (local_vdf["pos"] >= start_bound) & (
                 local_vdf["pos"] + local_vdf["ref"].str.len() - 1 <= end_bound
             )
-            local_vdf = cast(DataFrame[VariantSchema], local_vdf[in_bounds].copy())
+            keep = (local_vdf["background"] == TARGET_VARIANTS) | in_bounds
+            local_vdf = cast(DataFrame[VariantSchema], local_vdf[keep].copy())
 
         local_vdf["pos"] = local_vdf["pos"] - start_bound + 1
 

@@ -243,8 +243,9 @@ class VcfVariantReader(VariantReader):
 
         if not has_ps:
             logger.warning(
-                "No PS tag in VCF format header. "
-                "Variants without phase sets will be treated as unphased singletons."
+                "No PS tag in VCF format header. Phased ('|') variants without PS "
+                "tags will be grouped per chromosome; unphased ('/') variants are "
+                "ignored downstream by haplotype splitting."
             )
         return has_ps
 
@@ -322,13 +323,13 @@ class VcfVariantReader(VariantReader):
                     ):
                         ps_val = str(raw_entry)
 
-            if ps_val is not None:
-                phase_set = f"{sample_name}_{chrom}_PS{ps_val}"
-            else:
-                phase_set = f"{sample_name}_{chrom}_UNPHASED_{pos}"
-
             if is_site_only or not variant.genotypes or len(variant.genotypes[0]) < 3:
-                for alt_allele in alt_alleles:
+                for alt_idx, alt_allele in enumerate(alt_alleles, start=1):
+                    row_phase_set = (
+                        f"{sample_name}_{chrom}_UNPHASED_{pos}_{alt_idx}"
+                        if len(alt_alleles) > 1
+                        else f"{sample_name}_{chrom}_UNPHASED_{pos}"
+                    )
                     df_seed.append(
                         {
                             "chrom": chrom,
@@ -336,7 +337,7 @@ class VcfVariantReader(VariantReader):
                             "ref": ref,
                             "alt": str(alt_allele),
                             "genotype": "1|1",
-                            "phase_set": phase_set,
+                            "phase_set": row_phase_set,
                             "sample_name": sample_name,
                         }
                     )
@@ -347,6 +348,13 @@ class VcfVariantReader(VariantReader):
             gt = variant.genotypes[0]
             a1_raw, a2_raw, is_phased = gt[0], gt[1], gt[2]
             separator = "|" if is_phased else "/"
+
+            if ps_val is not None:
+                phase_set = f"{sample_name}_{chrom}_PS{ps_val}"
+            elif is_phased:
+                phase_set = f"{sample_name}_{chrom}_PS_CHROM"
+            else:
+                phase_set = f"{sample_name}_{chrom}_UNPHASED_{pos}"
 
             if len(alt_alleles) == 1:
                 allele1 = a1_raw if a1_raw != -1 else "."

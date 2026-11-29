@@ -151,7 +151,7 @@ class TestVcfVariantReader:
     def test_missing_ps_tag_logs_warning_and_succeeds(
         self, mock_vcf_generator, caplog
     ):
-        """Edge case: VCF header lacks Phase Set tag — warns and treats as unphased."""
+        """Edge case: VCF header lacks Phase Set tag — warns and groups phased calls per chromosome."""
         import logging
 
         mock_vcf_generator.get_header_type.return_value = None
@@ -168,7 +168,7 @@ class TestVcfVariantReader:
             df = reader.read(Path("dummy.vcf"))
 
         assert "No PS tag in VCF format header" in caplog.text
-        assert df.iloc[0]["phase_set"] == "Sample1_chr1_UNPHASED_100"
+        assert df.iloc[0]["phase_set"] == "Sample1_chr1_PS_CHROM"
 
     def test_multiple_samples_raises_error(self, mock_vcf_generator):
         """Edge case: VCF has more than one sample."""
