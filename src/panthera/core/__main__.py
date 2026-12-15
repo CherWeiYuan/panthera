@@ -44,8 +44,8 @@ def cli(ctx, verbose):
     "-m",
     "--model_name",
     default="modelp",
-    type=click.Choice(["modelp", "spliceai"]),
-    help="Specify to use either Panthera ('modelp') or SpliceAI ('spliceai') as the underlying neural network.",
+    type=click.Choice(["modelp"]),
+    help="Neural network used for splice site prediction. Only Panthera ('modelp') is currently available.",
 )
 @click.option(
     "-p",
@@ -206,8 +206,8 @@ def survey(ctx, model_name, prefix, outdir, **kwargs):
     "-m",
     "--model_name",
     default="modelp",
-    type=click.Choice(["modelp", "spliceai"]),
-    help="Specify to use either Panthera ('modelp') or SpliceAI ('spliceai') as the underlying neural network.",
+    type=click.Choice(["modelp"]),
+    help="Neural network used for splice site prediction. Only Panthera ('modelp') is currently available.",
 )
 @click.option(
     "-p",
@@ -301,8 +301,8 @@ def isolate(ctx, model_name, prefix, outdir, **kwargs):
     "-m",
     "--model_name",
     default="modelp",
-    type=click.Choice(["modelp", "spliceai"]),
-    help="Specify to use either Panthera ('modelp') or SpliceAI ('spliceai') as the underlying neural network.",
+    type=click.Choice(["modelp"]),
+    help="Neural network used for splice site prediction. Only Panthera ('modelp') is currently available.",
 )
 @click.option(
     "-p",
@@ -340,8 +340,8 @@ def query_fasta(ctx, model_name, prefix, outdir, **kwargs):
     "-m",
     "--model_name",
     default="modelp",
-    type=click.Choice(["modelp", "spliceai"]),
-    help="Specify to use either Panthera ('modelp') or SpliceAI ('spliceai') as the underlying neural network.",
+    type=click.Choice(["modelp"]),
+    help="Neural network used for splice site prediction. Only Panthera ('modelp') is currently available.",
 )
 @click.option(
     "-p",
