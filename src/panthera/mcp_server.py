@@ -33,7 +33,7 @@ mcp = FastMCP("Panthera", instructions="Panthera Splice Site Prediction MCP Serv
 # Shared type aliases
 # ---------------------------------------------------------------------------
 
-ModelName = Literal["modelp", "spliceai"]
+ModelName = Literal["modelp"]
 GeneticBackground = Literal[
     "BASE", "CUSTOM", "ALL", "NRG", "SUB", "AFR", "AMR", "EAS", "EUR", "SAS"
 ]
@@ -78,8 +78,7 @@ GeneticBackground = Literal[
         Another important parameter is genetic_background. I recommend using 
         'NRG' for all available non-redundant genomes.
 
-        For context_dist, I recommend 5000 if using --model_name modelp, and 
-        15000 if using --model_name spliceai.
+        For context_dist, I recommend 5000.
 
         The following is the suggested run parameters:
         ```bash
@@ -277,14 +276,15 @@ def survey(
 
     cmd = [
         "panthera",
+        # --verbose is a group option; the rest belong to the subcommand
+        "--verbose",
+        "survey",
         "--prefix",
         prefix,
         "--outdir",
         outdir,
         "--model_name",
         model_name,
-        "--verbose",
-        "survey",
     ]
 
     cmd.extend(["--fasta", fasta])
@@ -317,7 +317,7 @@ def survey(
     except subprocess.CalledProcessError as e:
         return f"Survey failed: {e.stderr}"
 
-    return f"Survey complete. Results saved to {outdir}/survey_results.tsv"
+    return f"Survey complete. Results saved to {outdir}/{prefix}_survey_results.tsv"
 
 
 # ---------------------------------------------------------------------------
@@ -445,14 +445,15 @@ def isolate(
     """Run the isolate pipeline for targeted haplotype combination analysis."""
     cmd = [
         "panthera",
+        # --verbose is a group option; the rest belong to the subcommand
+        "--verbose",
+        "isolate",
         "--prefix",
         prefix,
         "--outdir",
         outdir,
         "--model_name",
         model_name,
-        "--verbose",
-        "isolate",
         "--tsv",
         tsv,
         "--fasta",
@@ -476,7 +477,7 @@ def isolate(
     except subprocess.CalledProcessError as e:
         return f"Isolate failed: {e.stderr}"
 
-    return f"Isolate complete. Results saved to {outdir}/isolate_results.tsv"
+    return f"Isolate complete. Results saved to {outdir}/{prefix}_isolate_results.tsv"
 
 
 # ---------------------------------------------------------------------------
@@ -518,14 +519,15 @@ def query_fasta(
     """Predict splice site probabilities for sequences in a FASTA file."""
     cmd = [
         "panthera",
+        # --verbose is a group option; the rest belong to the subcommand
+        "--verbose",
+        "query_fasta",
         "--prefix",
         prefix,
         "--outdir",
         outdir,
         "--model_name",
         model_name,
-        "--verbose",
-        "query_fasta",
         "--fasta",
         fasta,
     ]
@@ -580,14 +582,15 @@ def query_genomic_range(
     """Predict splice site probabilities for a specific genomic region."""
     cmd = [
         "panthera",
+        # --verbose is a group option; the rest belong to the subcommand
+        "--verbose",
+        "query_genomic_range",
         "--prefix",
         prefix,
         "--outdir",
         outdir,
         "--model_name",
         model_name,
-        "--verbose",
-        "query_genomic_range",
         "--fasta",
         fasta,
         "--genomic_range",
