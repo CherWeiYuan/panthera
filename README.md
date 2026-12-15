@@ -287,3 +287,15 @@ If the background VCF or user TSV specifies overlapping variant positions (e.g. 
 ```txt
 Cher, W.Y., Agarwal, T., Sun, P. et al. Panthera: a deep learning pan-genomic splice haplotypes identification tool. Sci Rep (2026). https://doi.org/10.1038/s41598-026-65100-8
 ```
+
+If you use the SpliceAI model (`spliceai`) through Panthera, please also cite:
+```txt
+Jaganathan, K., Kyriazopoulou Panagiotopoulou, S., McRae, J.F., et al. Predicting Splicing from Primary Sequence with Deep Learning. Cell 176(3), 535-548.e24 (2019). https://doi.org/10.1016/j.cell.2018.12.035
+```
+
+<br />
+
+## Licence
+Panthera's source code is licensed under the [GNU AGPL-3.0](LICENSE).
+
+The bundled SpliceAI model (`src/panthera/models/spliceai.pb`) is **not** covered by the AGPL-3.0. It is derived from Illumina's SpliceAI trained models, © Illumina, Inc., licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (non-commercial use only); the upstream SpliceAI code is licensed under the [PolyForm Strict License 1.0.0](https://polyformproject.org/licenses/strict/1.0.0/). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details.
