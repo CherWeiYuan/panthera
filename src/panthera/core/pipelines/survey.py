@@ -416,6 +416,7 @@ def phase2_add_background(
     """
     work_items = [(block, gbs) for block in haplotype_blocks for gbs in gb_samples]
     target_background_blocks: list = []
+    unreadable: list[str] = []
 
     with ThreadPoolExecutor(max_workers=n_threads) as executor:
         future_map = {
@@ -437,9 +438,20 @@ def phase2_add_background(
             for future in as_completed(future_map):
                 try:
                     target_background_blocks.extend(future.result())
-                except DataResolutionError:
-                    pass  # already logged in the worker
+                except DataResolutionError as exc:
+                    # Already logged in the worker; remember it so a wholesale
+                    # failure is not mistaken for "no background variants".
+                    unreadable.append(str(exc))
                 pbar.update()
+
+    if work_items and len(unreadable) == len(work_items):
+        raise DataResolutionError(
+            f"None of the {len(gb_samples)} genetic background VCF(s) for group "
+            f"'{gb_group_name}' could be read, so no background was applied. "
+            "Check --genetic_background_dir and that each VCF has a .tbi index "
+            "(the reference haplotype VCFs are a separate download; see the "
+            f"README). First error: {unreadable[0]}"
+        )
 
     return target_background_blocks
 
