@@ -145,14 +145,14 @@ panthera isolate \
     --prefix demo_isolate
 ```
 
-You can find the variants in each combination under the column "block_variants" of the output file (`isolate_results.tsv`) in the output directory, alongside their respective delta scores.
+You can find the variants in each combination under the column "block_variants" of the output file (`<prefix>_isolate_results.tsv`) in the output directory, alongside their respective delta scores.
 
 The smallest combination of variants with the high delta scores are the likely causal variants.
 
 <br />
 
 ### Output
-Results are saved to your specified --outdir as `survey_results.tsv` or `isolate_results.tsv`.
+Results are saved to your specified --outdir as `<prefix>_survey_results.tsv` or `<prefix>_isolate_results.tsv`, where `<prefix>` is the value of `--prefix` (default `out`).
 
 The TSV contains the following columns:
 | Column header | Description |
