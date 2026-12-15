@@ -24,7 +24,6 @@ from panthera.core.bio.gene import GeneObject, GTFParser, find_genes_at_pos
 
 # Minimal valid GTF content with a single gene (2 exons, plus strand)
 MINIMAL_GTF_PLUS = """\
-seqname\tsource\tfeature\tstart\tend\tscore\tstrand\tframe\tattribute
 chr1\tensembl\tgene\t1000\t5000\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1";
 chr1\tensembl\ttranscript\t1000\t5000\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; transcript_id "T001"; transcript_support_level "1";
 chr1\tensembl\texon\t1000\t1200\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; transcript_id "T001"; exon_number "1"; transcript_support_level "1";
@@ -33,7 +32,6 @@ chr1\tensembl\texon\t2000\t2500\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; tra
 
 # Minimal valid GTF content with a single gene (2 exons, minus strand)
 MINIMAL_GTF_MINUS = """\
-seqname\tsource\tfeature\tstart\tend\tscore\tstrand\tframe\tattribute
 chr2\tensembl\tgene\t3000\t8000\t.\t-\t.\tgene_id "G002"; gene_name "TP53";
 chr2\tensembl\ttranscript\t3000\t8000\t.\t-\t.\tgene_id "G002"; gene_name "TP53"; transcript_id "T002"; transcript_support_level "2";
 chr2\tensembl\texon\t3000\t3500\t.\t-\t.\tgene_id "G002"; gene_name "TP53"; transcript_id "T002"; exon_number "1"; transcript_support_level "2";
@@ -42,7 +40,6 @@ chr2\tensembl\texon\t5000\t5800\t.\t-\t.\tgene_id "G002"; gene_name "TP53"; tran
 
 # GTF with a weak transcript (TSL 5) that should be filtered out
 MINIMAL_GTF_WEAK_TSL = """\
-seqname\tsource\tfeature\tstart\tend\tscore\tstrand\tframe\tattribute
 chr1\tensembl\tgene\t1000\t5000\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1";
 chr1\tensembl\ttranscript\t1000\t5000\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; transcript_id "T_WEAK"; transcript_support_level "5";
 chr1\tensembl\texon\t1000\t1200\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; transcript_id "T_WEAK"; exon_number "1"; transcript_support_level "5";
@@ -51,7 +48,6 @@ chr1\tensembl\texon\t2000\t2500\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; tra
 
 # GTF with a single-exon transcript (should be skipped for splice sites)
 MINIMAL_GTF_SINGLE_EXON = """\
-seqname\tsource\tfeature\tstart\tend\tscore\tstrand\tframe\tattribute
 chr1\tensembl\tgene\t1000\t5000\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1";
 chr1\tensembl\ttranscript\t1000\t5000\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; transcript_id "T001"; transcript_support_level "1";
 chr1\tensembl\texon\t1000\t1200\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; transcript_id "T001"; exon_number "1"; transcript_support_level "1";
@@ -59,7 +55,6 @@ chr1\tensembl\texon\t1000\t1200\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; tra
 
 # GTF with 3 exons on plus strand (tests middle exon getting both acc and dnr)
 MINIMAL_GTF_THREE_EXONS = """\
-seqname\tsource\tfeature\tstart\tend\tscore\tstrand\tframe\tattribute
 chr1\tensembl\tgene\t1000\t9000\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1";
 chr1\tensembl\ttranscript\t1000\t9000\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; transcript_id "T001"; transcript_support_level "1";
 chr1\tensembl\texon\t1000\t1200\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; transcript_id "T001"; exon_number "1"; transcript_support_level "1";
@@ -69,7 +64,6 @@ chr1\tensembl\texon\t7000\t9000\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; tra
 
 # Multi-gene GTF (two genes on different chromosomes)
 MULTI_GENE_GTF = """\
-seqname\tsource\tfeature\tstart\tend\tscore\tstrand\tframe\tattribute
 chr1\tensembl\tgene\t1000\t5000\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1";
 chr1\tensembl\ttranscript\t1000\t5000\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; transcript_id "T001"; transcript_support_level "1";
 chr1\tensembl\texon\t1000\t1200\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; transcript_id "T001"; exon_number "1"; transcript_support_level "1";
@@ -82,7 +76,6 @@ chr2\tensembl\texon\t5000\t5800\t.\t-\t.\tgene_id "G002"; gene_name "TP53"; tran
 
 # GTF with chromosome name lacking 'chr' prefix (tests standardization)
 GTF_NO_CHR_PREFIX = """\
-seqname\tsource\tfeature\tstart\tend\tscore\tstrand\tframe\tattribute
 1\tensembl\tgene\t1000\t5000\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1";
 1\tensembl\ttranscript\t1000\t5000\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; transcript_id "T001"; transcript_support_level "1";
 1\tensembl\texon\t1000\t1200\t.\t+\t.\tgene_id "G001"; gene_name "BRCA1"; transcript_id "T001"; exon_number "1"; transcript_support_level "1";
@@ -646,7 +639,6 @@ class TestGTFParserIntegration:
     def test_unquoted_exon_number_populates_splice_sites(self, tmp_path: Path):
         """GENCODE v47 unquoted exon_number must populate acc and dnr splice sites."""
         gtf_content = (
-            "seqname\tsource\tfeature\tstart\tend\tscore\tstrand\tframe\tattribute\n"
             'chr7\tHAVANA\tgene\t117480025\t117668665\t.\t+\t.\tgene_id "ENSG00000001626.18"; gene_name "CFTR";\n'
             'chr7\tHAVANA\ttranscript\t117480025\t117668665\t.\t+\t.\tgene_id "ENSG00000001626.18"; gene_name "CFTR"; transcript_id "ENST00000003084.11"; transcript_support_level 1;\n'
             'chr7\tHAVANA\texon\t117480025\t117480200\t.\t+\t.\tgene_id "ENSG00000001626.18"; gene_name "CFTR"; transcript_id "ENST00000003084.11"; exon_number 1; transcript_support_level 1;\n'
@@ -670,12 +662,32 @@ class TestGTFParserIntegration:
         assert mlh1.splice_sites["dnr"] == [37080000]
         assert mlh1.splice_sites["acc"] == [37001000]
 
+    def test_first_feature_line_is_not_dropped(self, tmp_path: Path):
+        """GENCODE GTFs have '##' comments but no column-header row; the first
+        gene record must be kept (regression: header=0 dropped it)."""
+        gtf_content = (
+            "##description: test annotation\n"
+            "##format: gtf\n"
+            'chr3\tHAVANA\tgene\t1000\t5000\t.\t+\t.\tgene_id "G1"; gene_name "MLH1";\n'
+            'chr3\tHAVANA\ttranscript\t1000\t5000\t.\t+\t.\tgene_id "G1"; gene_name "MLH1"; transcript_id "T1"; transcript_support_level 1;\n'
+            'chr3\tHAVANA\texon\t1000\t1200\t.\t+\t.\tgene_id "G1"; gene_name "MLH1"; transcript_id "T1"; exon_number 1; transcript_support_level 1;\n'
+            'chr3\tHAVANA\texon\t2000\t2500\t.\t+\t.\tgene_id "G1"; gene_name "MLH1"; transcript_id "T1"; exon_number 2; transcript_support_level 1;\n'
+        )
+        gtf_path = tmp_path / "gencode_style.gtf"
+        gtf_path.write_text(gtf_content)
+
+        gtf_dict = GTFParser(str(gtf_path)).get_gtf_dict()
+
+        genes = find_genes_at_pos("chr3", 1100, gtf_dict, [])
+        assert [g.gene_name for g in genes] == ["MLH1"]
+        assert genes[0].splice_sites["dnr"] == [1200]
+        assert genes[0].splice_sites["acc"] == [2000]
+
     def test_stale_unversioned_json_cache_regenerated(self, tmp_path: Path):
         """Unversioned v1.0.5 JSON cache with empty splice sites must regenerate."""
         import json
 
         gtf_content = (
-            "seqname\tsource\tfeature\tstart\tend\tscore\tstrand\tframe\tattribute\n"
             'chr7\tHAVANA\tgene\t1000\t5000\t.\t+\t.\tgene_id "G1"; gene_name "CFTR";\n'
             'chr7\tHAVANA\ttranscript\t1000\t5000\t.\t+\t.\tgene_id "G1"; gene_name "CFTR"; transcript_id "T1"; transcript_support_level 1;\n'
             'chr7\tHAVANA\texon\t1000\t1200\t.\t+\t.\tgene_id "G1"; gene_name "CFTR"; transcript_id "T1"; exon_number 1; transcript_support_level 1;\n'

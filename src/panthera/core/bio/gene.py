@@ -50,7 +50,7 @@ class GTFParser:
 
     SHALLOW_INTRON_OFFSET = 149
     WEAK_TRANSCRIPT_LEVEL = "5"
-    CACHE_VERSION: int = 2
+    CACHE_VERSION: int = 3
 
     def __init__(self, gtf_file: str):
         self.gtf_file = Path(gtf_file)
@@ -73,7 +73,9 @@ class GTFParser:
             self.gtf_file,
             sep="\t",
             comment="#",
-            header=0,
+            # GTF files have no column-header row; header=0 would silently drop
+            # the first feature line (e.g. the first gene in the file).
+            header=None,
             names=[
                 "seqname",
                 "source",
