@@ -20,12 +20,12 @@ from panthera.core.bio.wig import (
 )
 
 
-def load_model(model_name: Literal["modelp", "spliceai"]) -> SSPManager:
+def load_model(model_name: Literal["modelp"] = "modelp") -> SSPManager:
     """
     Load the splice site probability model.
 
     Args:
-        model_name: Name of the model ("modelp" or "spliceai").
+        model_name: Name of the model. Only "modelp" is currently available.
 
     Returns:
         SSPManager: SSPManager object.

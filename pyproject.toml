@@ -67,9 +67,8 @@ executionEnvironments = [
 ]
 
 [tool.setuptools.package-data]
-# Include all .pb files within the "models" subdirectory of "panthera",
-# plus the third-party licence/attribution notice for bundled models
-"panthera.models" = ["*.pb", "THIRD_PARTY_NOTICES.md"]
+# Include all .pb files within the "models" subdirectory of "panthera"
+"panthera.models" = ["*.pb"]
 # Include genetic background VCFs
 "panthera.data.genetic_background_vcf" = ["*.vcf.gz", "*.vcf.gz.tbi"]
 
